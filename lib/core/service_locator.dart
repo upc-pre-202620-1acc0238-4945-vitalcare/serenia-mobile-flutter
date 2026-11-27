@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:serenia_app/core/secure_session_storage.dart';
@@ -58,6 +60,21 @@ import 'package:serenia_app/features/iam/infrastructure/auth_repository_impl.dar
 import 'package:serenia_app/features/iam/infrastructure/remote/iam_api.dart';
 import 'package:serenia_app/features/iam/presentation/sign_in_view_model.dart';
 import 'package:serenia_app/features/iam/presentation/sign_up_view_model.dart';
+import 'package:serenia_app/features/socialcompanionship/application/get_audio_file_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/application/get_audio_messages_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/application/get_photo_messages_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/application/mark_audio_message_played_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/application/send_photo_message_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/domain/audio_message_repository.dart';
+import 'package:serenia_app/features/socialcompanionship/domain/photo_message_repository.dart';
+import 'package:serenia_app/features/socialcompanionship/domain/voice_message_player.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/audio_message_repository_impl.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/just_audio_voice_message_player.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/photo_message_repository_impl.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/remote/audio_messages_api.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/remote/photo_messages_api.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/messages_view_model.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/photo_review_view_model.dart';
 
 final getIt = GetIt.instance;
 
@@ -317,5 +334,67 @@ void setupDependencies() {
 
   getIt.registerLazySingleton<RevokeFamilyLinkUseCase>(
     () => RevokeFamilyLinkUseCase(repository: getIt<CareCircleRepository>()),
+  );
+
+  getIt.registerLazySingleton<AudioMessagesApi>(
+    () => AudioMessagesApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<PhotoMessagesApi>(
+    () => PhotoMessagesApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<AudioMessageRepository>(
+    () => AudioMessageRepositoryImpl(api: getIt<AudioMessagesApi>()),
+  );
+
+  getIt.registerLazySingleton<PhotoMessageRepository>(
+    () => PhotoMessageRepositoryImpl(api: getIt<PhotoMessagesApi>()),
+  );
+
+  getIt.registerLazySingleton<GetAudioMessagesUseCase>(
+    () => GetAudioMessagesUseCase(repository: getIt<AudioMessageRepository>()),
+  );
+
+  getIt.registerLazySingleton<GetAudioFileUseCase>(
+    () => GetAudioFileUseCase(repository: getIt<AudioMessageRepository>()),
+  );
+
+  getIt.registerLazySingleton<MarkAudioMessagePlayedUseCase>(
+    () => MarkAudioMessagePlayedUseCase(
+      repository: getIt<AudioMessageRepository>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<GetPhotoMessagesUseCase>(
+    () => GetPhotoMessagesUseCase(repository: getIt<PhotoMessageRepository>()),
+  );
+
+  getIt.registerLazySingleton<SendPhotoMessageUseCase>(
+    () => SendPhotoMessageUseCase(repository: getIt<PhotoMessageRepository>()),
+  );
+
+  getIt.registerFactory<VoiceMessagePlayer>(
+    () => JustAudioVoiceMessagePlayer(),
+  );
+
+  getIt.registerFactory<MessagesViewModel>(
+    () => MessagesViewModel(
+      getMyCircle: getIt<GetMyCircleUseCase>(),
+      getAudioMessages: getIt<GetAudioMessagesUseCase>(),
+      getPhotoMessages: getIt<GetPhotoMessagesUseCase>(),
+      getAudioFile: getIt<GetAudioFileUseCase>(),
+      markAudioMessagePlayed: getIt<MarkAudioMessagePlayedUseCase>(),
+      player: getIt<VoiceMessagePlayer>(),
+      storage: getIt<SessionStorage>(),
+    ),
+  );
+
+  getIt.registerFactoryParam<PhotoReviewViewModel, String, Uint8List>(
+    (careCircleId, photo) => PhotoReviewViewModel(
+      sendPhotoMessage: getIt<SendPhotoMessageUseCase>(),
+      careCircleId: careCircleId,
+      photo: photo,
+    ),
   );
 }
