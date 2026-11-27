@@ -150,6 +150,7 @@ class MessagesViewModel extends Cubit<MessagesState> {
           token: token,
           audios: _keepPlayed(audios),
           photos: photos,
+          justSentPhotoId: () => null,
         ),
       );
     } catch (e) {
@@ -221,6 +222,17 @@ class MessagesViewModel extends Cubit<MessagesState> {
   }
 
   Future<void> pause() async {
+    if (state.preparing) {
+      emit(
+        state.copyWith(
+          currentAudioId: () => null,
+          preparing: false,
+          position: Duration.zero,
+          currentDuration: () => null,
+        ),
+      );
+      return;
+    }
     if (state.playing) await _player.pause();
   }
 
