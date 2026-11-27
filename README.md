@@ -11,7 +11,7 @@ Serenia Mobile Flutter is the multiplatform application for distant relatives of
 - **Networking:** `http` (JSON) + `http_parser` (multipart uploads)
 - **Local Storage:** `flutter_secure_storage` (session)
 - **Navigation:** Plain `Navigator` with one nested navigator per tab
-- **Media:** `image_picker` (camera and gallery), `just_audio` (voice messages), `url_launcher` (phone dialer)
+- **Media:** `image_picker` (camera and gallery), `just_audio` + `path_provider` (voice messages), `url_launcher` (phone dialer)
 - **Formats:** `intl` with the `es` locale (`4:00 p. m.`, `Jueves 12 de noviembre`)
 - **App Icons:** `flutter_launcher_icons`
 - **Platforms:** Android (`minSdk` 24), iOS, and web
@@ -186,7 +186,7 @@ Testers receive the builds through the App Distribution group named `testers`. N
 ### Social Companionship
 
 - "Mensajes" tab: the older adult's audio messages, played in the same list (one at a time) with progress and a "Nuevo" badge per relative.
-- Photos sent by the circle, with who sent them and when, and "Ver todos" for the full lists.
+- The photos you sent, with when you sent them, and "Ver todos" for the full lists.
 - "Enviarle una foto": pick a photo from the gallery, review it ("¿Le envías esta foto?"), and send it to the older adult.
 
 ### Account
