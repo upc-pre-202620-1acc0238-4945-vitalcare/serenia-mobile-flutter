@@ -1,236 +1,202 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:serenia_app/core/serenia_colors.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:serenia_app/core/serenia_dimens.dart';
-import 'package:serenia_app/core/widgets/dashed_border.dart';
+import 'package:serenia_app/core/widgets/load_error.dart';
 import 'package:serenia_app/core/widgets/screen_header.dart';
 import 'package:serenia_app/core/widgets/serenia_buttons.dart';
-import 'package:serenia_app/core/widgets/serenia_card.dart';
 import 'package:serenia_app/core/widgets/serenia_snack_bar.dart';
 import 'package:serenia_app/features/socialcompanionship/presentation/all_audios_page.dart';
 import 'package:serenia_app/features/socialcompanionship/presentation/all_photos_page.dart';
-import 'package:serenia_app/features/socialcompanionship/presentation/audio_message_card.dart';
-import 'package:serenia_app/features/socialcompanionship/presentation/message_link.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/audio_message_list.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/empty_messages_card.dart';
 import 'package:serenia_app/features/socialcompanionship/presentation/message_photo_picker.dart';
-import 'package:serenia_app/features/socialcompanionship/presentation/message_photo_tile.dart';
-import 'package:serenia_app/features/socialcompanionship/presentation/message_samples.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/message_section_header.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/messages_view_model.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/photo_grid.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/photos_hint.dart';
 import 'package:serenia_app/features/socialcompanionship/presentation/photo_review_page.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/photo_review_view_model.dart';
 
-class MessagesPage extends StatefulWidget {
-  const new({super.key});
+class MessagesPage extends StatelessWidget {
+  final MessagesViewModel _viewModel;
 
-  @override
-  State<MessagesPage> createState() => _MessagesPageState();
-}
-
-class _MessagesPageState extends State<MessagesPage> {
-  static const double _playingProgress = 14 / 42;
-
-  final List<SampleAudio> _audios = MessageSamples.audios;
-  List<SamplePhoto> _photos = MessageSamples.photos;
-  String? _playingId;
-
-  void _toggle(SampleAudio audio) {
-    setState(() => _playingId = _playingId == audio.id ? null : audio.id);
-  }
-
-  Future<void> _openAllAudios() {
-    return Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AllAudiosPage(audios: _audios),
-      ),
-    );
-  }
-
-  Future<void> _openAllPhotos() {
-    return Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AllPhotosPage(photos: _photos),
-      ),
-    );
-  }
-
-  Future<void> _sendPhoto() async {
-    final Uint8List? bytes = await MessagePhotoPicker.pickFromGallery();
-    if (bytes == null || !mounted) return;
-    final bool? sent = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (context) => PhotoReviewPage(photo: bytes)),
-    );
-    if (sent != true || !mounted) return;
-    setState(() {
-      _photos = [
-        SamplePhoto(
-          owner: MessageSamples.relative,
-          author: 'Tú',
-          when: 'ahora',
-          tint: SereniaColors.teal50,
-          justSent: true,
-          bytes: bytes,
-        ),
-        ..._photos.map(
-          (photo) => SamplePhoto(
-            owner: photo.owner,
-            author: photo.author,
-            when: photo.when,
-            tint: photo.tint,
-            bytes: photo.bytes,
-          ),
-        ),
-      ];
-    });
-    showSereniaSnackBar(
-      context,
-      'Foto enviada. ${MessageSamples.olderAdult} ya puede verla.',
-    );
-  }
-
-  Widget _audiosSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SereniaSpacing.gap,
-      children: [
-        MessageSectionHeader(
-          title: 'Audios de ${MessageSamples.olderAdult}',
-          onSeeAll: _openAllAudios,
-        ),
-        if (_audios.isEmpty)
-          const _NoAudiosCard()
-        else
-          for (final SampleAudio audio in _audios.take(3))
-            AudioMessageCard(
-              audio: audio,
-              playing: _playingId == audio.id,
-              progress: _playingProgress,
-              onToggle: () => _toggle(audio),
-            ),
-      ],
-    );
-  }
-
-  Widget _photosSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SereniaSpacing.gap,
-      children: [
-        MessageSectionHeader(
-          title: 'Fotos para ${MessageSamples.olderAdult}',
-          onSeeAll: _openAllPhotos,
-        ),
-        const Text(
-          '${MessageSamples.olderAdult} las ve en su app, en Familia › Fotos.',
-          style: TextStyle(
-            color: SereniaColors.neutro700,
-            fontSize: 16,
-            height: 24 / 16,
-          ),
-        ),
-        MessagePhotoRow(photos: _photos.take(3).toList()),
-      ],
-    );
-  }
+  const new({super.key, required this._viewModel});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  SereniaSpacing.screen,
-                  SereniaSpacing.screen,
-                  SereniaSpacing.screen,
-                  SereniaSpacing.gap,
-                ),
-                children: [
-                  const ScreenHeader(
-                    title: 'Mensajes con ${MessageSamples.olderAdultLabel}',
-                  ),
-                  const SizedBox(height: SereniaSpacing.lg),
-                  _audiosSection(),
-                  const SizedBox(height: SereniaSpacing.lg),
-                  _photosSection(),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                SereniaSpacing.screen,
-                SereniaSpacing.sm,
-                SereniaSpacing.screen,
-                SereniaSpacing.gap,
-              ),
-              child: PrimaryButton(
-                label: 'Enviarle una foto',
-                icon: Icons.image_outlined,
-                onPressed: _sendPhoto,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return BlocProvider.value(value: _viewModel, child: const _MessagesView());
   }
 }
 
-class _NoAudiosCard extends StatelessWidget {
+class _MessagesView extends StatelessWidget {
   const new();
 
-  @override
-  Widget build(BuildContext context) {
-    return DashedBorder(
-      color: SereniaColors.neutro300,
-      radius: SereniaRadius.md,
-      dash: 7,
-      gap: 5,
-      child: SereniaCard(
-        radius: SereniaRadius.md,
-        shadow: const [],
-        padding: const EdgeInsets.all(SereniaSpacing.md),
-        child: Row(
-          spacing: SereniaSpacing.md,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                color: SereniaColors.durazno200,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.mic_none_rounded,
-                color: SereniaColors.durazno900,
-                size: 24,
-              ),
-            ),
-            const Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '${MessageSamples.olderAdult} aún no ha enviado audios.',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    TextSpan(
-                      text: ' Cuando use «Cuéntame algo» en su app, los escucharás aquí.',
-                    ),
-                  ],
-                ),
-                style: TextStyle(
-                  color: SereniaColors.text,
-                  fontSize: 17,
-                  height: 24 / 17,
-                ),
-              ),
-            ),
-          ],
+  static const int _previewCount = 3;
+
+  Future<void> _openAllAudios(BuildContext context) {
+    final MessagesViewModel viewModel = context.read<MessagesViewModel>();
+    return Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            BlocProvider.value(value: viewModel, child: const AllAudiosPage()),
+      ),
+    );
+  }
+
+  Future<void> _openAllPhotos(BuildContext context) {
+    final MessagesViewModel viewModel = context.read<MessagesViewModel>();
+    return Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            BlocProvider.value(value: viewModel, child: const AllPhotosPage()),
+      ),
+    );
+  }
+
+  Future<void> _sendPhoto(BuildContext context) async {
+    final MessagesViewModel viewModel = context.read<MessagesViewModel>();
+    final MessagesState state = viewModel.state;
+    if (state.circle == null) return;
+    final Uint8List? photo;
+    try {
+      photo = await MessagePhotoPicker.pickFromGallery();
+    } catch (_) {
+      viewModel.showMessage(PhotoReviewViewModel.photoNotRead);
+      return;
+    }
+    if (photo == null || !context.mounted) return;
+    await viewModel.pause();
+    if (!context.mounted) return;
+    final PhotoReviewState? result = await Navigator.push<PhotoReviewState>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PhotoReviewPage(
+          careCircleId: state.circle!.careCircleId,
+          olderAdultFirstName: state.olderAdultFirstName,
+          photo: photo!,
         ),
       ),
+    );
+    if (result?.sent != null) {
+      viewModel.photoSent(result!.sent!, result.photo);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MessagesViewModel viewModel = context.read<MessagesViewModel>();
+
+    return BlocConsumer<MessagesViewModel, MessagesState>(
+      listenWhen: (previous, current) =>
+          current.message != null && current.message != previous.message,
+      listener: (context, state) {
+        showSereniaSnackBar(context, state.message!);
+        viewModel.clearMessage();
+      },
+      builder: (context, state) {
+        return Scaffold(
+          body: SafeArea(
+            child: state.circle == null
+                ? _withoutCircle(state, viewModel)
+                : _content(context, state, viewModel),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _withoutCircle(MessagesState state, MessagesViewModel viewModel) {
+    return ListView(
+      padding: const EdgeInsets.all(SereniaSpacing.screen),
+      children: [
+        const ScreenHeader(title: 'Mensajes'),
+        if (state.loadError != null)
+          LoadError(message: state.loadError!, onRetry: viewModel.load)
+        else
+          const Padding(
+            padding: EdgeInsets.all(SereniaSpacing.xl),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+      ],
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    MessagesState state,
+    MessagesViewModel viewModel,
+  ) {
+    final String name = state.olderAdultFirstName;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: viewModel.load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                SereniaSpacing.screen,
+                SereniaSpacing.screen,
+                SereniaSpacing.screen,
+                SereniaSpacing.sm,
+              ),
+              children: [
+                ScreenHeader(title: 'Mensajes con $name'),
+                const SizedBox(height: SereniaSpacing.tight),
+                MessageSectionHeader(
+                  title: 'Audios de $name',
+                  onSeeAll: () => _openAllAudios(context),
+                ),
+                const SizedBox(height: SereniaSpacing.tight),
+                if (state.audios.isEmpty)
+                  NoAudiosCard(olderAdultFirstName: name)
+                else
+                  AudioMessageList(
+                    audios: state.audios.take(_previewCount).toList(),
+                    state: state,
+                    onToggle: viewModel.toggle,
+                  ),
+                const SizedBox(height: SereniaSpacing.tight),
+                MessageSectionHeader(
+                  title: 'Fotos para $name',
+                  onSeeAll: () => _openAllPhotos(context),
+                ),
+                const SizedBox(height: SereniaSpacing.tight),
+                PhotosHint(olderAdultFirstName: name),
+                const SizedBox(height: SereniaSpacing.tight),
+                if (state.photos.isEmpty)
+                  NoPhotosCard(olderAdultFirstName: name)
+                else
+                  PhotoGrid(
+                    photos: state.photos.take(PhotoGrid.columns).toList(),
+                    token: state.token,
+                    isMine: state.isMine,
+                    justSentPhotoId: state.justSentPhotoId,
+                    localPhotos: state.sentPhotoBytes,
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            SereniaSpacing.screen,
+            SereniaSpacing.sm,
+            SereniaSpacing.screen,
+            SereniaSpacing.gap,
+          ),
+          child: PrimaryButton(
+            label: 'Enviarle una foto',
+            icon: Icons.image_outlined,
+            onPressed: () => _sendPhoto(context),
+          ),
+        ),
+      ],
     );
   }
 }

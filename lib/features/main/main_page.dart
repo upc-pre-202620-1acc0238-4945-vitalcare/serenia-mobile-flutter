@@ -9,6 +9,7 @@ import 'package:serenia_app/features/carecircle/presentation/circle_view_model.d
 import 'package:serenia_app/features/home/presentation/home_page.dart';
 import 'package:serenia_app/features/main/serenia_navigation_bar.dart';
 import 'package:serenia_app/features/socialcompanionship/presentation/messages_page.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/messages_view_model.dart';
 
 class MainPage extends StatefulWidget {
   const new({super.key});
@@ -25,6 +26,7 @@ class _MainPageState extends State<MainPage> {
   SereniaTab _current = SereniaTab.home;
 
   late final AlertsViewModel _alertsViewModel;
+  late final MessagesViewModel _messagesViewModel;
 
   final Map<SereniaTab, GlobalKey<NavigatorState>> _navigatorKeys = {
     for (final tab in SereniaTab.values) tab: GlobalKey<NavigatorState>(),
@@ -34,11 +36,13 @@ class _MainPageState extends State<MainPage> {
   void initState() {
     super.initState();
     _alertsViewModel = getIt<AlertsViewModel>()..load();
+    _messagesViewModel = getIt<MessagesViewModel>()..load();
   }
 
   @override
   void dispose() {
     _alertsViewModel.close();
+    _messagesViewModel.close();
     super.dispose();
   }
 
@@ -49,13 +53,15 @@ class _MainPageState extends State<MainPage> {
       SereniaTab.circle => CircleMembersPage(
         viewModel: getIt<CircleViewModel>()..load(),
       ),
-      SereniaTab.messages => const MessagesPage(),
+      SereniaTab.messages => MessagesPage(viewModel: _messagesViewModel),
       SereniaTab.account => const AccountPage(),
     };
   }
 
   void _select(SereniaTab tab) {
     if (tab == SereniaTab.alerts) _alertsViewModel.load();
+    if (tab == SereniaTab.messages) _messagesViewModel.load();
+    if (tab != SereniaTab.messages) _messagesViewModel.pause();
     if (tab == _current) {
       _navigatorKeys[tab]!.currentState?.popUntil((route) => route.isFirst);
       return;

@@ -1,69 +1,58 @@
 import 'package:flutter/material.dart';
-import 'package:serenia_app/core/serenia_colors.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:serenia_app/core/serenia_dimens.dart';
 import 'package:serenia_app/core/widgets/back_link.dart';
 import 'package:serenia_app/core/widgets/screen_header.dart';
-import 'package:serenia_app/features/socialcompanionship/presentation/message_photo_tile.dart';
-import 'package:serenia_app/features/socialcompanionship/presentation/message_samples.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/empty_messages_card.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/messages_view_model.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/photo_grid.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/photos_hint.dart';
 
 class AllPhotosPage extends StatelessWidget {
-  final List<SamplePhoto> _photos;
-
-  const new({super.key, required this._photos});
-
-  static const int _columns = 3;
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            SereniaSpacing.screen,
-            SereniaSpacing.sm,
-            SereniaSpacing.screen,
-            SereniaSpacing.cardInset,
-          ),
-          children: [
-            const BackLink(parent: 'Mensajes'),
-            const SizedBox(height: SereniaSpacing.gap),
-            const ScreenHeader(
-              title: 'Fotos para ${MessageSamples.olderAdult}',
-              subtitle:
-                  '${MessageSamples.olderAdult} las ve en su app, en Familia › Fotos.',
-            ),
-            const SizedBox(height: SereniaSpacing.md),
-            if (_photos.isEmpty)
-              const Text(
-                'Aún no le has enviado fotos.',
-                style: TextStyle(
-                  color: SereniaColors.neutro700,
-                  fontSize: 16,
-                  height: 24 / 16,
+    final MessagesViewModel viewModel = context.read<MessagesViewModel>();
+
+    return BlocBuilder<MessagesViewModel, MessagesState>(
+      builder: (context, state) {
+        final String name = state.olderAdultFirstName;
+        return Scaffold(
+          body: SafeArea(
+            child: RefreshIndicator(
+              onRefresh: viewModel.load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  SereniaSpacing.screen,
+                  SereniaSpacing.sm,
+                  SereniaSpacing.screen,
+                  SereniaSpacing.screen,
                 ),
-              )
-            else
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  const double gap = SereniaSpacing.gap;
-                  final double width =
-                      (constraints.maxWidth - gap * (_columns - 1)) / _columns;
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: SereniaSpacing.md,
-                    children: [
-                      for (final SamplePhoto photo in _photos)
-                        SizedBox(
-                          width: width,
-                          child: MessagePhotoTile(photo: photo),
-                        ),
-                    ],
-                  );
-                },
+                children: [
+                  const BackLink(parent: 'Mensajes'),
+                  const SizedBox(height: SereniaSpacing.gap),
+                  ScreenHeader(title: 'Fotos para $name'),
+                  const SizedBox(height: SereniaSpacing.tight),
+                  PhotosHint(olderAdultFirstName: name),
+                  const SizedBox(height: SereniaSpacing.md),
+                  if (state.photos.isEmpty)
+                    NoPhotosCard(olderAdultFirstName: name)
+                  else
+                    PhotoGrid(
+                      photos: state.photos,
+                      token: state.token,
+                      isMine: state.isMine,
+                      justSentPhotoId: state.justSentPhotoId,
+                      localPhotos: state.sentPhotoBytes,
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
