@@ -168,7 +168,7 @@ Testers receive the builds through the App Distribution group named `testers`. N
 - "Inicio" tab panel: today's answer ("Muy bien", "Más o menos", "No tan bien") with its time and question of the day, colored by the answer.
 - Pending ("Aún no responde"), paused ("Hoy prefirió no responder"), and no answer states.
 - "Ver historial": the last 3 months grouped by week, with filters by answer, and an empty state.
-- Day detail: the answer of that day, the older adult's reminders ("Lo hizo", "Lo pasó a las…", "Sin marcar"), and that week's dots.
+- Day detail: the answer of that day with its question, and that week's dots.
 
 ### Wellbeing Monitoring
 
