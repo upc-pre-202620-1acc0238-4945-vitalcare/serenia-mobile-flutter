@@ -45,6 +45,13 @@ import 'package:serenia_app/features/carecircle/presentation/circle_view_model.d
 import 'package:serenia_app/features/carecircle/presentation/invitation_code_view_model.dart';
 import 'package:serenia_app/features/carecircle/presentation/reassign_care_shift_view_model.dart';
 import 'package:serenia_app/features/carecircle/presentation/shared_notes_view_model.dart';
+import 'package:serenia_app/features/dailycheckin/application/get_check_in_history_use_case.dart';
+import 'package:serenia_app/features/dailycheckin/application/get_today_check_in_use_case.dart';
+import 'package:serenia_app/features/dailycheckin/domain/check_in_repository.dart';
+import 'package:serenia_app/features/dailycheckin/infrastructure/check_in_repository_impl.dart';
+import 'package:serenia_app/features/dailycheckin/infrastructure/remote/check_ins_api.dart';
+import 'package:serenia_app/features/dailycheckin/presentation/history_view_model.dart';
+import 'package:serenia_app/features/home/presentation/home_view_model.dart';
 import 'package:serenia_app/features/iam/application/get_current_user_use_case.dart';
 import 'package:serenia_app/features/iam/application/get_user_use_case.dart';
 import 'package:serenia_app/features/iam/application/change_password_use_case.dart';
@@ -395,6 +402,41 @@ void setupDependencies() {
       sendPhotoMessage: getIt<SendPhotoMessageUseCase>(),
       careCircleId: careCircleId,
       photo: photo,
+    ),
+  );
+
+  getIt.registerLazySingleton<CheckInsApi>(
+    () => CheckInsApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<CheckInRepository>(
+    () => CheckInRepositoryImpl(api: getIt<CheckInsApi>()),
+  );
+
+  getIt.registerLazySingleton<GetTodayCheckInUseCase>(
+    () => GetTodayCheckInUseCase(repository: getIt<CheckInRepository>()),
+  );
+
+  getIt.registerLazySingleton<GetCheckInHistoryUseCase>(
+    () => GetCheckInHistoryUseCase(repository: getIt<CheckInRepository>()),
+  );
+
+  getIt.registerFactoryParam<HistoryViewModel, String, void>(
+    (olderAdultId, _) => HistoryViewModel(
+      getCheckInHistory: getIt<GetCheckInHistoryUseCase>(),
+      olderAdultId: olderAdultId,
+    ),
+  );
+
+  getIt.registerFactory<HomeViewModel>(
+    () => HomeViewModel(
+      getMyCircle: getIt<GetMyCircleUseCase>(),
+      getTodayCheckIn: getIt<GetTodayCheckInUseCase>(),
+      getCareShifts: getIt<GetCareShiftsUseCase>(),
+      getUser: getIt<GetUserUseCase>(),
+      acknowledgeAlert: getIt<AcknowledgeAlertUseCase>(),
+      callOlderAdult: getIt<CallOlderAdultUseCase>(),
+      storage: getIt<SessionStorage>(),
     ),
   );
 }

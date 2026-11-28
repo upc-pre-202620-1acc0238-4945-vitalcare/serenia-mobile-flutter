@@ -50,6 +50,7 @@ class SereniaColors {
   static const Color warning = Color(0xFF8A5A0B);
   static const Color warningBg = Color(0xFFFCF0D6);
   static const Color warningText = Color(0xFF7A4F08);
+  static const Color warningIconBg = Color(0xFFF5DFAF);
   static const Color error = Color(0xFFB94A36);
   static const Color errorBg = Color(0xFFFBE7E2);
   static const Color errorText = Color(0xFF8E3324);
