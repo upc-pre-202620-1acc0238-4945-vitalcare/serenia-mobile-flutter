@@ -88,4 +88,9 @@ class CheckInDateFormat {
     }
     return '$minutes minutos';
   }
+
+  static String passed(Duration duration) {
+    final String window = CheckInDateFormat.window(duration);
+    return window == 'una hora' ? 'pasó $window' : 'pasaron $window';
+  }
 }
