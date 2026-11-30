@@ -8,6 +8,8 @@ class SmallWinsTexts {
 
   const new({required this.goodDays, this.count, this.days});
 
+  static const String noGoodDays = 'Aún no hay días buenos esta semana.';
+
   factory SmallWinsTexts.of(List<SmallWin> smallWins, DateTime now) {
     final List<DateTime> days = [];
     for (final SmallWin smallWin in smallWins) {
