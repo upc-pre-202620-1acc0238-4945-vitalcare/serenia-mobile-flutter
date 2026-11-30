@@ -3,6 +3,7 @@ class AlertDto {
   final String olderAdultId;
   final String type;
   final String status;
+  final String? checkInId;
   final String triggeredAt;
   final String? acknowledgedBy;
   final String? acknowledgedAt;
@@ -14,6 +15,7 @@ class AlertDto {
     required this.olderAdultId,
     required this.type,
     required this.status,
+    required this.checkInId,
     required this.triggeredAt,
     required this.acknowledgedBy,
     required this.acknowledgedAt,
@@ -27,6 +29,7 @@ class AlertDto {
       olderAdultId: json['olderAdultId'],
       type: json['type'],
       status: json['status'],
+      checkInId: json['checkInId'],
       triggeredAt: json['triggeredAt'],
       acknowledgedBy: json['acknowledgedBy'],
       acknowledgedAt: json['acknowledgedAt'],

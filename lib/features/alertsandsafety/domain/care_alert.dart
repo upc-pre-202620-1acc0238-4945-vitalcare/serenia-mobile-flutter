@@ -6,6 +6,7 @@ class CareAlert {
   final String olderAdultId;
   final AlertType type;
   final AlertStatus status;
+  final String? checkInId;
   final DateTime triggeredAt;
   final String? acknowledgedBy;
   final DateTime? acknowledgedAt;
@@ -17,6 +18,7 @@ class CareAlert {
     required this.olderAdultId,
     required this.type,
     required this.status,
+    this.checkInId,
     required this.triggeredAt,
     this.acknowledgedBy,
     this.acknowledgedAt,
