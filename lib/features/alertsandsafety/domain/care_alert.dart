@@ -25,4 +25,19 @@ class CareAlert {
     this.resolvedBy,
     this.resolvedAt,
   });
+
+  CareAlert asResolvedBy(String userId, DateTime at) {
+    return CareAlert(
+      id: id,
+      olderAdultId: olderAdultId,
+      type: type,
+      status: AlertStatus.resolved,
+      checkInId: checkInId,
+      triggeredAt: triggeredAt,
+      acknowledgedBy: acknowledgedBy,
+      acknowledgedAt: acknowledgedAt,
+      resolvedBy: userId,
+      resolvedAt: at,
+    );
+  }
 }
