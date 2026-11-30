@@ -43,7 +43,7 @@ lib/
 │   ├── dailycheckin/         # Today's check-in, history, and day detail
 │   ├── wellbeingmonitoring/  # Small wins and wellbeing suggestions
 │   ├── alertsandsafety/      # "Alertas" tab, alert detail, acknowledge, resolve, and call
-│   ├── socialcompanionship/  # "Mensajes" tab: audio messages, family photos, and day reminders
+│   ├── socialcompanionship/  # "Mensajes" tab: audio messages and family photos
 │   ├── home/                 # "Inicio" tab, composes the sections of other contexts
 │   ├── account/              # "Cuenta" tab, composes IAM and the family link
 │   └── main/                 # MainPage, nested navigators, and the bottom navigation bar
@@ -97,7 +97,7 @@ A relative needs an older adult to accompany:
 
 1. Create an older adult account in the [Serenia Mobile Android](https://github.com/upc-pre-202620-1acc0238-4945-vitalcare/serenia-mobile-android) app (or with `POST /api/v1/users` in the backend Swagger UI) and copy the invitation code from "Familia › Mi círculo".
 2. In this app, choose "Crear mi cuenta" › "Soy familiar", create the account, choose the relationship, and enter the code.
-3. To see check-ins, alerts, audio messages, and reminders, use the older adult app at the same time: answer the daily question, hold "Pedir ayuda", record "Cuéntame algo", or create reminders.
+3. To see check-ins, alerts, and audio messages, use the older adult app at the same time: answer the daily question, hold "Pedir ayuda", or record "Cuéntame algo".
 
 ## Scripts and Commands
 
