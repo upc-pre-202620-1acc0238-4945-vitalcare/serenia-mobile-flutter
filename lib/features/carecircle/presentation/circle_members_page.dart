@@ -117,7 +117,8 @@ class CircleMembersPage extends StatelessWidget {
         body:
             'Dejarás de ver cómo está y de recibir sus alertas. '
             'Tus turnos futuros quedarán libres. '
-            'Para volver, necesitarás un código nuevo de ella.',
+            'Para volver, necesitarás un código nuevo de '
+            '${_viewModel.olderAdultFirstName}.',
         confirmLabel: 'Sí, quitar mi vínculo',
         cancelLabel: 'No, mantenerlo',
         loading: _viewModel.isRevoking,

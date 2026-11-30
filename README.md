@@ -129,21 +129,6 @@ A relative needs an older adult to accompany:
 
 Every `run` and `build` command accepts `--dart-define=API_BASE_URL=<host>` to change the backend.
 
-## Continuous Delivery
-
-The workflow in `.github/workflows/flutter.yml` builds the app with GitHub Actions:
-
-- **Pull requests to `develop` or `main`:** run `flutter analyze`, `flutter test`, and build the debug APK and the web app to check that the project still compiles. Nothing is published.
-- **Push to `main`:** build the release APK and send it to Firebase App Distribution, so the testers get the new version. `develop` is only for integration and does not publish.
-- **Every run:** keeps the APK as a downloadable artifact of the run, and uses `100 + run number` as the build number so each upload is newer than the last.
-
-The Firebase step runs only when these repository secrets exist (Settings, Secrets and variables, Actions); without them it is skipped and the build still passes:
-
-- `FIREBASE_APP_ID`: App ID of the Android app registered in the Firebase project (Project settings, General).
-- `FIREBASE_SERVICE_ACCOUNT`: Full JSON key of a service account with the Firebase App Distribution Admin role.
-
-Testers receive the builds through the App Distribution group named `testers`. Never commit `google-services.json`, keystores or the service account key.
-
 ## Features
 
 ### IAM (Identity and Access Management)
