@@ -133,7 +133,7 @@ Every `run` and `build` command accepts `--dart-define=API_BASE_URL=<host>` to c
 
 The workflow in `.github/workflows/flutter.yml` builds the app with GitHub Actions:
 
-- **Pull requests to `develop` or `main`:** run `flutter analyze`, `flutter test`, and build the debug APK and the web app to check that the project still compiles. Nothing is published.
+- **Pull requests to `develop` or `main`:** run `flutter analyze` (infos such as deprecations do not fail the run), `flutter test` when the `test/` folder has tests, and build the debug APK and the web app to check that the project still compiles. Nothing is published.
 - **Push to `main`:** build the release APK and send it to Firebase App Distribution, so the testers get the new version. `develop` is only for integration and does not publish.
 - **Every run:** keeps the APK as a downloadable artifact of the run, and uses `100 + run number` as the build number so each upload is newer than the last.
 
