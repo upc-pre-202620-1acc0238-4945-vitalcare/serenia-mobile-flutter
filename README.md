@@ -118,7 +118,7 @@ Every `run` and `build` command accepts `--dart-define=API_BASE_URL=<host>` to c
 
 - Welcome, role selection ("¿Quién eres?"), and sign in at the older adult app's larger scale, shared with the Android app.
 - Sign up (step 1 of 3) with name, email, optional phone number, and password; only relative accounts can sign in here.
-- Session restore on launch and automatic sign out when the session expires (401).
+- Session restore on launch; if the saved session expired (401), the app signs out and opens Welcome.
 - "Mis datos": edit name and phone number, and change the profile photo from the camera or the gallery.
 - Change password ("Esa no es tu contraseña actual" on a wrong current password) and sign out with in-card confirmation.
 
@@ -165,7 +165,7 @@ Every `run` and `build` command accepts `--dart-define=API_BASE_URL=<host>` to c
 
 - **Authentication:** The JWT, session id, and user id returned by the backend are stored with `flutter_secure_storage` (Keychain on iOS, encrypted storage on Android) and sent as `Authorization: Bearer <token>` on every authenticated request.
 - **Role Check:** Only `DISTANT_RELATIVE` accounts can sign in; an older adult account is signed out right away and gets a sign-in error.
-- **Session Expiration:** A `401` response clears the session and sends the user back to the welcome screen.
+- **Session Expiration:** On launch, if the backend rejects the saved session (`401`), the app clears it and opens the welcome screen.
 - **Sign Out:** Closes the session in the backend (`DELETE /sessions/{sessionId}`) and clears the local session.
 - **Protected Media:** Audio messages, photos, and profile photos are served by protected endpoints; images and audio are loaded with the session token.
 - **Language:** Requests send `Accept-Language: es-PE`, so backend error messages arrive in Spanish.
