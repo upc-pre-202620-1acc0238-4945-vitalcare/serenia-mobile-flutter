@@ -22,7 +22,6 @@ Serenia Mobile Flutter is the multiplatform application for distant relatives of
 - Android Studio with Android SDK 36+ and an emulator or device running Android 7.0 (API 24) or newer
 - Xcode (macOS only) to run the iOS app
 - Google Chrome to run the web app
-- Optionally, the [Serenia Platform](https://github.com/upc-pre-202620-1acc0238-4945-vitalcare/serenia-platform) backend running locally (see Getting Started)
 
 ## Project Structure
 
@@ -58,9 +57,8 @@ Each bounded context follows the same layered layout: `domain` (entities, value 
 The app reads its configuration from compile-time variables and the platform folders:
 
 - `API_BASE_URL` (`--dart-define`): Host of the Serenia Platform API, read by `lib/core/api_constants.dart` (the app appends `/api/v1`). Defaults to the deployed backend, `https://serenia-platform.azurewebsites.net`.
-- `android/app/src/main/AndroidManifest.xml`: Declares the `INTERNET` permission and the `tel:` dial intent query used by "Llamar". Release builds block cleartext (HTTP) traffic.
-- `android/app/src/debug/res/xml/network_security_config.xml`: Allows cleartext traffic only to `10.0.2.2` and `localhost`, so debug builds can reach the local backend.
-- `ios/Runner/Info.plist`: Camera and photo library usage descriptions (profile photo and photos for the older adult) and the `tel` URL scheme.
+- `android/app/src/main/AndroidManifest.xml`: Declares the `INTERNET` permission and the `tel:` dial intent query used by "Llamar".
+- `ios/Runner/Info.plist`: Camera and photo library usage descriptions (profile photo and photos for the older adult).
 - `flutter_launcher_icons.yaml`: Source images and colors of the Android adaptive icon, the iOS icon, and the web icons.
 
 ## Getting Started
@@ -71,21 +69,14 @@ The app reads its configuration from compile-time variables and the platform fol
 flutter pub get
 ```
 
-### 2) Choose the Backend
+### 2) Run the Application
 
-By default the app talks to the deployed backend (`https://serenia-platform.azurewebsites.net`), so there is nothing to start.
-
-To use a local backend instead, start [Serenia Platform](https://github.com/upc-pre-202620-1acc0238-4945-vitalcare/serenia-platform) with its default `dev` profile so it listens on `http://localhost:8080`, and pass its host with `--dart-define`:
-
-- Android emulator: `--dart-define=API_BASE_URL=http://10.0.2.2:8080` (`10.0.2.2` is the host machine as seen from the emulator).
-- iOS simulator and web: `--dart-define=API_BASE_URL=http://localhost:8080`.
-
-### 3) Run the Application
+The app talks to the deployed backend (`https://serenia-platform.azurewebsites.net`), so there is nothing else to start.
 
 #### Using Android Studio or VS Code
 
 1. Open the project folder and run `flutter pub get` (or accept the IDE prompt).
-2. Select a device (Android emulator, iOS simulator, or Chrome) and run `lib/main.dart`. Add `--dart-define` in the run configuration's additional arguments to use a local backend.
+2. Select a device (Android emulator, iOS simulator, or Chrome) and run `lib/main.dart`.
 
 #### Using the Flutter CLI
 
@@ -93,21 +84,14 @@ To use a local backend instead, start [Serenia Platform](https://github.com/upc-
 # List the available devices
 flutter devices
 
-# Run on a device against the deployed backend
+# Run on a device
 flutter run -d <device-id>
-
-# Run on the Android emulator against a local backend
-flutter run -d <device-id> --dart-define=API_BASE_URL=http://10.0.2.2:8080
 
 # Run on Chrome
 flutter run -d chrome
 ```
 
-### 4) Using a Physical Device
-
-With the deployed backend a physical device only needs internet access. `10.0.2.2` only exists inside the Android emulator, so to use a local backend on a physical Android device, either forward the port with `adb reverse tcp:8080 tcp:8080` and run with `--dart-define=API_BASE_URL=http://localhost:8080`, or point `API_BASE_URL` to the backend's LAN address and add that address to the debug network security config.
-
-### 5) Test Data
+### 3) Test Data
 
 A relative needs an older adult to accompany:
 
@@ -119,7 +103,6 @@ A relative needs an older adult to accompany:
 
 - `flutter pub get`: Install the dependencies.
 - `flutter analyze`: Run the static analysis (`flutter_lints`).
-- `flutter test`: Run the unit and widget tests.
 - `flutter run -d <device-id>`: Run the app on a device, emulator, simulator, or browser.
 - `flutter build apk --debug`: Build the debug APK.
 - `flutter build apk --release`: Build the release APK.
@@ -185,7 +168,6 @@ Every `run` and `build` command accepts `--dart-define=API_BASE_URL=<host>` to c
 - **Session Expiration:** A `401` response clears the session and sends the user back to the welcome screen.
 - **Sign Out:** Closes the session in the backend (`DELETE /sessions/{sessionId}`) and clears the local session.
 - **Protected Media:** Audio messages, photos, and profile photos are served by protected endpoints; images and audio are loaded with the session token.
-- **Transport:** Cleartext HTTP is allowed only for the local backend in debug builds.
 - **Language:** Requests send `Accept-Language: es-PE`, so backend error messages arrive in Spanish.
 
 ## Development Conventions
