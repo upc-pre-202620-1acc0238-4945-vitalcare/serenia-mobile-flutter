@@ -6,7 +6,7 @@ Serenia Mobile Flutter is the multiplatform application for distant relatives of
 
 - **Language:** Dart 3.14
 - **UI:** Flutter 3.50 with Material 3 and the Serenia design system (Nunito)
-- **Architecture:** DDD + Clean Architecture, view models as `Cubit`s (`flutter_bloc`) with immutable states
+- **Architecture:** DDD + Clean Architecture, view models as `Cubit`s (`flutter_bloc`) with immutable states, and `ChangeNotifier`s in the care circle pages
 - **Dependency Injection:** `get_it` service locator
 - **Networking:** `http` (JSON) + `http_parser` (multipart uploads)
 - **Local Storage:** `flutter_secure_storage` (session)
@@ -174,8 +174,8 @@ Every `run` and `build` command accepts `--dart-define=API_BASE_URL=<host>` to c
 
 - **DDD + Clean Architecture:** `domain` and `application` are pure Dart (no Flutter, `http`, or storage); DTOs never leave `infrastructure`.
 - **Use Cases:** Each operation is a use case class with an `execute(...)` method; failures are domain exceptions.
-- **View Models:** `Cubit`s registered with `registerFactory` and provided per page with `BlocProvider`; pages render their state with `BlocBuilder`/`BlocConsumer`.
+- **View Models:** `Cubit`s registered with `registerFactory` and provided per page with `BlocProvider`; pages render their state with `BlocBuilder`/`BlocConsumer`. The view models of "Inicio", "Alertas", and "Mensajes" belong to `MainPage`, which reloads them when their tab is selected. The care circle pages ("Círculo", care shifts, shared notes) use `ChangeNotifier`s registered as lazy singletons and rendered with `ListenableBuilder`.
 - **Design System:** Colors, typography (Nunito, "familiar" and "mayor" scales), spacing, radii, and touch targets come from `lib/core`; shared widgets live in `lib/core/widgets` and feature-only widgets in each feature's `presentation` folder. Minimum touch target is 48 and primary actions use 52–56.
 - **Accessibility:** Icons always come with text or a semantic label, state is never shown only by color, destructive actions are confirmed inside the card, errors use a field border plus a message, and text respects the system font size.
 - **Navigation:** Each tab keeps its own navigator, so the bottom bar stays visible on subpages; tapping the active tab returns to its root page.
-- **Commits:** Conventional Commits with the feature as scope (e.g. `feat(circle): ...`) and one `feature/*` branch per bounded context, merged into `develop` through pull requests.
+- **Commits:** Conventional Commits with the bounded context as scope (e.g. `feat(carecircle): ...`), one `feature/*` branch per bounded context and `fix/*` branches for fixes, merged into `develop` through pull requests.
