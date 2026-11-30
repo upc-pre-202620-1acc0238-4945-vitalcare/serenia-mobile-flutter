@@ -3,17 +3,16 @@ import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 
 class MessagePhotoPicker {
+  static const double _maxSide = 1600;
+  static const int _quality = 85;
+
   static Future<Uint8List?> pickFromGallery() async {
-    try {
-      final XFile? file = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
-      );
-      return await file?.readAsBytes();
-    } catch (_) {
-      return null;
-    }
+    final XFile? file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: _maxSide,
+      maxHeight: _maxSide,
+      imageQuality: _quality,
+    );
+    return file?.readAsBytes();
   }
 }

@@ -13,6 +13,7 @@ import 'package:serenia_app/features/alertsandsafety/presentation/alert_detail_v
 import 'package:serenia_app/features/alertsandsafety/presentation/alert_people.dart';
 import 'package:serenia_app/features/alertsandsafety/presentation/alert_presentation.dart';
 import 'package:serenia_app/features/alertsandsafety/presentation/alert_timeline.dart';
+import 'package:serenia_app/features/dailycheckin/domain/check_in.dart';
 
 class AlertDetailPage extends StatelessWidget {
   final CareAlert _alert;
@@ -23,7 +24,8 @@ class AlertDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => getIt<AlertDetailViewModel>(param1: _alert),
+      create: (context) =>
+          getIt<AlertDetailViewModel>(param1: _alert)..loadCheckIn(),
       child: _AlertDetailView(people: _people),
     );
   }
@@ -64,7 +66,11 @@ class _AlertDetailView extends StatelessWidget {
                     child: ListView(
                       padding: const EdgeInsets.only(top: SereniaSpacing.sm),
                       children: [
-                        _Header(alert: alert, people: _people),
+                        _Header(
+                          alert: alert,
+                          checkIn: state.checkIn,
+                          people: _people,
+                        ),
                         const SizedBox(height: 14),
                         SereniaCard(
                           padding: const EdgeInsets.all(20),
@@ -84,7 +90,9 @@ class _AlertDetailView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              AlertTimeline(steps: alert.timeline(_people)),
+                              AlertTimeline(
+                                steps: alert.timeline(_people, state.checkIn),
+                              ),
                             ],
                           ),
                         ),
@@ -126,8 +134,7 @@ class _AlertDetailView extends StatelessWidget {
                         PrimaryButton(
                           label: 'Ya está bien: marcar como resuelta',
                           icon: Icons.check_rounded,
-                          loading: state.acting,
-                          onPressed: viewModel.resolve,
+                          onPressed: state.acting ? null : viewModel.resolve,
                         ),
                     ],
                   ),
@@ -185,9 +192,10 @@ class _CallButton extends StatelessWidget {
 
 class _Header extends StatelessWidget {
   final CareAlert _alert;
+  final CheckIn? _checkIn;
   final AlertPeople _people;
 
-  const new({required this._alert, required this._people});
+  const new({required this._alert, this._checkIn, required this._people});
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +231,7 @@ class _Header extends StatelessWidget {
             ),
           ),
           Text(
-            _alert.description(DateTime.now()),
+            _alert.description(DateTime.now(), _checkIn),
             style: const TextStyle(
               color: SereniaColors.neutro700,
               fontSize: 17,

@@ -47,13 +47,17 @@ class CircleMembersPage extends StatelessWidget {
     );
   }
 
-  Future<void> _openCareShifts(BuildContext context) async {
+  static Future<void> openCareShifts(
+    BuildContext context,
+    CircleViewModel viewModel,
+  ) async {
+    if (viewModel.circle == null) return;
     final CareShiftsViewModel shifts = getIt<CareShiftsViewModel>();
     shifts.open(
-      careCircleId: _viewModel.circle!.careCircleId,
-      olderAdultFirstName: _viewModel.olderAdultFirstName,
-      members: _viewModel.members,
-      token: _viewModel.token,
+      careCircleId: viewModel.circle!.careCircleId,
+      olderAdultFirstName: viewModel.olderAdultFirstName,
+      members: viewModel.members,
+      token: viewModel.token,
     );
     await Navigator.push(
       context,
@@ -61,7 +65,11 @@ class CircleMembersPage extends StatelessWidget {
         builder: (context) => CareShiftsPage(viewModel: shifts),
       ),
     );
-    await _viewModel.load(refresh: true);
+    await viewModel.load(refresh: true);
+  }
+
+  Future<void> _openCareShifts(BuildContext context) {
+    return openCareShifts(context, _viewModel);
   }
 
   Future<void> _openSharedNotes(BuildContext context) async {
@@ -109,7 +117,8 @@ class CircleMembersPage extends StatelessWidget {
         body:
             'Dejarás de ver cómo está y de recibir sus alertas. '
             'Tus turnos futuros quedarán libres. '
-            'Para volver, necesitarás un código nuevo de ella.',
+            'Para volver, necesitarás un código nuevo de '
+            '${_viewModel.olderAdultFirstName}.',
         confirmLabel: 'Sí, quitar mi vínculo',
         cancelLabel: 'No, mantenerlo',
         loading: _viewModel.isRevoking,

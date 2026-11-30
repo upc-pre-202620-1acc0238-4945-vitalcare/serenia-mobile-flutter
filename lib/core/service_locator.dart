@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:serenia_app/core/secure_session_storage.dart';
@@ -43,6 +45,15 @@ import 'package:serenia_app/features/carecircle/presentation/circle_view_model.d
 import 'package:serenia_app/features/carecircle/presentation/invitation_code_view_model.dart';
 import 'package:serenia_app/features/carecircle/presentation/reassign_care_shift_view_model.dart';
 import 'package:serenia_app/features/carecircle/presentation/shared_notes_view_model.dart';
+import 'package:serenia_app/features/dailycheckin/application/get_check_in_history_use_case.dart';
+import 'package:serenia_app/features/dailycheckin/application/get_check_in_use_case.dart';
+import 'package:serenia_app/features/dailycheckin/application/get_today_check_in_use_case.dart';
+import 'package:serenia_app/features/dailycheckin/application/get_week_check_ins_use_case.dart';
+import 'package:serenia_app/features/dailycheckin/domain/check_in_repository.dart';
+import 'package:serenia_app/features/dailycheckin/infrastructure/check_in_repository_impl.dart';
+import 'package:serenia_app/features/dailycheckin/infrastructure/remote/check_ins_api.dart';
+import 'package:serenia_app/features/dailycheckin/presentation/history_view_model.dart';
+import 'package:serenia_app/features/home/presentation/home_view_model.dart';
 import 'package:serenia_app/features/iam/application/get_current_user_use_case.dart';
 import 'package:serenia_app/features/iam/application/get_user_use_case.dart';
 import 'package:serenia_app/features/iam/application/change_password_use_case.dart';
@@ -58,6 +69,30 @@ import 'package:serenia_app/features/iam/infrastructure/auth_repository_impl.dar
 import 'package:serenia_app/features/iam/infrastructure/remote/iam_api.dart';
 import 'package:serenia_app/features/iam/presentation/sign_in_view_model.dart';
 import 'package:serenia_app/features/iam/presentation/sign_up_view_model.dart';
+import 'package:serenia_app/features/socialcompanionship/application/get_audio_file_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/application/get_audio_messages_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/application/get_photo_messages_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/application/mark_audio_message_played_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/application/send_photo_message_use_case.dart';
+import 'package:serenia_app/features/socialcompanionship/domain/audio_message_repository.dart';
+import 'package:serenia_app/features/socialcompanionship/domain/photo_message_repository.dart';
+import 'package:serenia_app/features/socialcompanionship/domain/voice_message_player.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/audio_message_repository_impl.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/just_audio_voice_message_player.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/photo_message_repository_impl.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/remote/audio_messages_api.dart';
+import 'package:serenia_app/features/socialcompanionship/infrastructure/remote/photo_messages_api.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/messages_view_model.dart';
+import 'package:serenia_app/features/socialcompanionship/presentation/photo_review_view_model.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/application/dismiss_suggestion_use_case.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/application/get_active_suggestion_use_case.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/application/get_week_small_wins_use_case.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/domain/small_win_repository.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/domain/wellbeing_suggestion_repository.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/infrastructure/remote/small_wins_api.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/infrastructure/remote/wellbeing_suggestions_api.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/infrastructure/small_win_repository_impl.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/infrastructure/wellbeing_suggestion_repository_impl.dart';
 
 final getIt = GetIt.instance;
 
@@ -218,13 +253,14 @@ void setupDependencies() {
       getAlerts: getIt<GetAlertsUseCase>(),
       getUser: getIt<GetUserUseCase>(),
       getCircleMembers: getIt<GetCircleMembersUseCase>(),
+      resolve: getIt<ResolveAlertUseCase>(),
     ),
   );
 
   getIt.registerFactoryParam<AlertDetailViewModel, CareAlert, void>(
     (alert, _) => AlertDetailViewModel(
       acknowledge: getIt<AcknowledgeAlertUseCase>(),
-      resolve: getIt<ResolveAlertUseCase>(),
+      getCheckIn: getIt<GetCheckInUseCase>(),
       callOlderAdult: getIt<CallOlderAdultUseCase>(),
       alert: alert,
     ),
@@ -317,5 +353,148 @@ void setupDependencies() {
 
   getIt.registerLazySingleton<RevokeFamilyLinkUseCase>(
     () => RevokeFamilyLinkUseCase(repository: getIt<CareCircleRepository>()),
+  );
+
+  getIt.registerLazySingleton<AudioMessagesApi>(
+    () => AudioMessagesApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<PhotoMessagesApi>(
+    () => PhotoMessagesApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<AudioMessageRepository>(
+    () => AudioMessageRepositoryImpl(api: getIt<AudioMessagesApi>()),
+  );
+
+  getIt.registerLazySingleton<PhotoMessageRepository>(
+    () => PhotoMessageRepositoryImpl(api: getIt<PhotoMessagesApi>()),
+  );
+
+  getIt.registerLazySingleton<GetAudioMessagesUseCase>(
+    () => GetAudioMessagesUseCase(repository: getIt<AudioMessageRepository>()),
+  );
+
+  getIt.registerLazySingleton<GetAudioFileUseCase>(
+    () => GetAudioFileUseCase(repository: getIt<AudioMessageRepository>()),
+  );
+
+  getIt.registerLazySingleton<MarkAudioMessagePlayedUseCase>(
+    () => MarkAudioMessagePlayedUseCase(
+      repository: getIt<AudioMessageRepository>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<GetPhotoMessagesUseCase>(
+    () => GetPhotoMessagesUseCase(repository: getIt<PhotoMessageRepository>()),
+  );
+
+  getIt.registerLazySingleton<SendPhotoMessageUseCase>(
+    () => SendPhotoMessageUseCase(repository: getIt<PhotoMessageRepository>()),
+  );
+
+  getIt.registerFactory<VoiceMessagePlayer>(
+    () => JustAudioVoiceMessagePlayer(),
+  );
+
+  getIt.registerFactory<MessagesViewModel>(
+    () => MessagesViewModel(
+      getMyCircle: getIt<GetMyCircleUseCase>(),
+      getAudioMessages: getIt<GetAudioMessagesUseCase>(),
+      getPhotoMessages: getIt<GetPhotoMessagesUseCase>(),
+      getAudioFile: getIt<GetAudioFileUseCase>(),
+      markAudioMessagePlayed: getIt<MarkAudioMessagePlayedUseCase>(),
+      player: getIt<VoiceMessagePlayer>(),
+      storage: getIt<SessionStorage>(),
+    ),
+  );
+
+  getIt.registerFactoryParam<PhotoReviewViewModel, String, Uint8List>(
+    (careCircleId, photo) => PhotoReviewViewModel(
+      sendPhotoMessage: getIt<SendPhotoMessageUseCase>(),
+      careCircleId: careCircleId,
+      photo: photo,
+    ),
+  );
+
+  getIt.registerLazySingleton<CheckInsApi>(
+    () => CheckInsApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<CheckInRepository>(
+    () => CheckInRepositoryImpl(api: getIt<CheckInsApi>()),
+  );
+
+  getIt.registerLazySingleton<GetTodayCheckInUseCase>(
+    () => GetTodayCheckInUseCase(repository: getIt<CheckInRepository>()),
+  );
+
+  getIt.registerLazySingleton<GetCheckInUseCase>(
+    () => GetCheckInUseCase(repository: getIt<CheckInRepository>()),
+  );
+
+  getIt.registerLazySingleton<GetCheckInHistoryUseCase>(
+    () => GetCheckInHistoryUseCase(repository: getIt<CheckInRepository>()),
+  );
+
+  getIt.registerLazySingleton<GetWeekCheckInsUseCase>(
+    () => GetWeekCheckInsUseCase(repository: getIt<CheckInRepository>()),
+  );
+
+  getIt.registerFactoryParam<HistoryViewModel, String, void>(
+    (olderAdultId, _) => HistoryViewModel(
+      getCheckInHistory: getIt<GetCheckInHistoryUseCase>(),
+      olderAdultId: olderAdultId,
+    ),
+  );
+
+  getIt.registerLazySingleton<SmallWinsApi>(
+    () => SmallWinsApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<SmallWinRepository>(
+    () => SmallWinRepositoryImpl(api: getIt<SmallWinsApi>()),
+  );
+
+  getIt.registerLazySingleton<GetWeekSmallWinsUseCase>(
+    () => GetWeekSmallWinsUseCase(repository: getIt<SmallWinRepository>()),
+  );
+
+  getIt.registerLazySingleton<WellbeingSuggestionsApi>(
+    () => WellbeingSuggestionsApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<WellbeingSuggestionRepository>(
+    () => WellbeingSuggestionRepositoryImpl(
+      api: getIt<WellbeingSuggestionsApi>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<GetActiveSuggestionUseCase>(
+    () => GetActiveSuggestionUseCase(
+      repository: getIt<WellbeingSuggestionRepository>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<DismissSuggestionUseCase>(
+    () => DismissSuggestionUseCase(
+      repository: getIt<WellbeingSuggestionRepository>(),
+    ),
+  );
+
+  getIt.registerFactory<HomeViewModel>(
+    () => HomeViewModel(
+      getMyCircle: getIt<GetMyCircleUseCase>(),
+      getTodayCheckIn: getIt<GetTodayCheckInUseCase>(),
+      getWeekCheckIns: getIt<GetWeekCheckInsUseCase>(),
+      getWeekSmallWins: getIt<GetWeekSmallWinsUseCase>(),
+      getActiveSuggestion: getIt<GetActiveSuggestionUseCase>(),
+      dismissSuggestion: getIt<DismissSuggestionUseCase>(),
+      getCareShifts: getIt<GetCareShiftsUseCase>(),
+      getUser: getIt<GetUserUseCase>(),
+      acknowledgeAlert: getIt<AcknowledgeAlertUseCase>(),
+      callOlderAdult: getIt<CallOlderAdultUseCase>(),
+      storage: getIt<SessionStorage>(),
+    ),
   );
 }
