@@ -36,8 +36,8 @@ class CheckInTexts {
         return CheckInTexts(
           title: 'Aún no responde',
           body:
-              'Pasó ${CheckInDateFormat.window(checkIn.answerWindow)} desde '
-              'su pregunta de las $askedAt.',
+              '${CheckInDateFormat.capitalize(CheckInDateFormat.passed(checkIn.answerWindow))} '
+              'desde su pregunta de las $askedAt.',
         );
       case DayMark.veryWell || DayMark.soSo || DayMark.notWell:
         return CheckInTexts(
@@ -60,9 +60,9 @@ class CheckInTexts {
         return CheckInTexts(
           title: 'Sin responder',
           body:
-              'Su pregunta era a las $askedAt. Pasó '
-              '${CheckInDateFormat.window(checkIn.answerWindow)} sin respuesta '
-              'y se avisó a la familia.',
+              'Su pregunta era a las $askedAt. '
+              '${CheckInDateFormat.capitalize(CheckInDateFormat.passed(checkIn.answerWindow))} '
+              'sin respuesta y se avisó a la familia.',
           question: checkIn.question,
         );
       case DayMark.veryWell || DayMark.soSo || DayMark.notWell:

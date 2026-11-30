@@ -6,6 +6,8 @@ import 'package:serenia_app/features/alertsandsafety/domain/alert_type.dart';
 import 'package:serenia_app/features/alertsandsafety/domain/care_alert.dart';
 import 'package:serenia_app/features/alertsandsafety/presentation/alert_date_format.dart';
 import 'package:serenia_app/features/alertsandsafety/presentation/alert_people.dart';
+import 'package:serenia_app/features/dailycheckin/domain/check_in.dart';
+import 'package:serenia_app/features/dailycheckin/presentation/check_in_date_format.dart';
 
 class TimelineStep {
   final String title;
@@ -59,36 +61,21 @@ extension AlertPresentation on CareAlert {
     return null;
   }
 
-  String description(DateTime now) {
+  String description(DateTime now, CheckIn? checkIn) {
     final String when = AlertDateFormat.full(triggeredAt, now);
-    return isEmergency
-        ? '$when Mantuvo presionado su botón de ayuda.'
-        : '$when Pasó una hora desde su pregunta sin respuesta.';
+    if (isEmergency) return '$when Mantuvo presionado su botón de ayuda.';
+    if (checkIn == null) {
+      return '$when Pasó el tiempo de su pregunta del día sin respuesta.';
+    }
+    final String passed = CheckInDateFormat.passed(checkIn.answerWindow);
+    return '$when ${CheckInDateFormat.capitalize(passed)} desde su pregunta '
+        'de las ${AlertDateFormat.time(checkIn.scheduledFor)} sin respuesta.';
   }
 
-  List<TimelineStep> timeline(AlertPeople people) {
-    final List<TimelineStep> steps = [
-      TimelineStep(
-        title: isEmergency
-            ? '${people.olderAdultFirstName} pidió ayuda'
-            : 'Pasó una hora sin respuesta',
-        at: triggeredAt,
-        color: isEmergency ? SereniaColors.error : SereniaColors.warning,
-      ),
-    ];
-    final bool notified =
-        status == AlertStatus.dispatched ||
-        status.isAcknowledged ||
-        status.isResolved;
-    if (isEmergency && notified) {
-      steps.add(
-        TimelineStep(
-          title: people.notifiedLine,
-          at: triggeredAt,
-          color: SereniaColors.neutro400,
-        ),
-      );
-    }
+  List<TimelineStep> timeline(AlertPeople people, CheckIn? checkIn) {
+    final List<TimelineStep> steps = isEmergency
+        ? _emergencySteps(people)
+        : _inactivitySteps(people, checkIn);
     if (acknowledgedAt != null) {
       final bool me = people.isMe(acknowledgedBy);
       final String name = _who(acknowledgedBy, people);
@@ -119,7 +106,53 @@ extension AlertPresentation on CareAlert {
     return steps;
   }
 
+  List<TimelineStep> _emergencySteps(AlertPeople people) {
+    final bool notified =
+        status == AlertStatus.dispatched ||
+        status.isAcknowledged ||
+        status.isResolved;
+    return [
+      TimelineStep(
+        title: '${people.olderAdultFirstName} pidió ayuda',
+        at: triggeredAt,
+        color: SereniaColors.error,
+      ),
+      if (notified)
+        TimelineStep(
+          title: people.notifiedLine,
+          at: triggeredAt,
+          color: SereniaColors.neutro400,
+        ),
+    ];
+  }
+
+  List<TimelineStep> _inactivitySteps(AlertPeople people, CheckIn? checkIn) {
+    final String noAnswer = checkIn == null
+        ? 'Pasó el tiempo de su pregunta sin respuesta'
+        : '${_capitalize(CheckInDateFormat.passed(checkIn.answerWindow))} '
+              'sin respuesta';
+    return [
+      if (checkIn != null)
+        TimelineStep(
+          title:
+              'Su pregunta era a las '
+              '${AlertDateFormat.time(checkIn.scheduledFor)}',
+          at: checkIn.scheduledFor,
+          color: SereniaColors.neutro400,
+        ),
+      TimelineStep(
+        title: '$noAnswer · ${_uncapitalize(people.notifiedLine)}',
+        at: triggeredAt,
+        color: SereniaColors.warning,
+      ),
+    ];
+  }
+
   static String _capitalize(String text) {
     return text[0].toUpperCase() + text.substring(1);
+  }
+
+  static String _uncapitalize(String text) {
+    return text[0].toLowerCase() + text.substring(1);
   }
 }

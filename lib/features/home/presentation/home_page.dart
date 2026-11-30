@@ -229,8 +229,8 @@ class _HomeView extends StatelessWidget {
         ? 'la tarde'
         : 'la noche';
     return 'Su pregunta era a las '
-        '${CheckInDateFormat.time(checkIn.scheduledFor)} y pasó '
-        '${CheckInDateFormat.window(checkIn.answerWindow)} sin respuesta. '
+        '${CheckInDateFormat.time(checkIn.scheduledFor)} y '
+        '${CheckInDateFormat.passed(checkIn.answerWindow)} sin respuesta. '
         'Quizá una llamadita le alegre $moment.';
   }
 

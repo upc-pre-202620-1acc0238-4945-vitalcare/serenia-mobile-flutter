@@ -46,6 +46,7 @@ import 'package:serenia_app/features/carecircle/presentation/invitation_code_vie
 import 'package:serenia_app/features/carecircle/presentation/reassign_care_shift_view_model.dart';
 import 'package:serenia_app/features/carecircle/presentation/shared_notes_view_model.dart';
 import 'package:serenia_app/features/dailycheckin/application/get_check_in_history_use_case.dart';
+import 'package:serenia_app/features/dailycheckin/application/get_check_in_use_case.dart';
 import 'package:serenia_app/features/dailycheckin/application/get_today_check_in_use_case.dart';
 import 'package:serenia_app/features/dailycheckin/application/get_week_check_ins_use_case.dart';
 import 'package:serenia_app/features/dailycheckin/domain/check_in_repository.dart';
@@ -252,13 +253,14 @@ void setupDependencies() {
       getAlerts: getIt<GetAlertsUseCase>(),
       getUser: getIt<GetUserUseCase>(),
       getCircleMembers: getIt<GetCircleMembersUseCase>(),
+      resolve: getIt<ResolveAlertUseCase>(),
     ),
   );
 
   getIt.registerFactoryParam<AlertDetailViewModel, CareAlert, void>(
     (alert, _) => AlertDetailViewModel(
       acknowledge: getIt<AcknowledgeAlertUseCase>(),
-      resolve: getIt<ResolveAlertUseCase>(),
+      getCheckIn: getIt<GetCheckInUseCase>(),
       callOlderAdult: getIt<CallOlderAdultUseCase>(),
       alert: alert,
     ),
@@ -425,6 +427,10 @@ void setupDependencies() {
 
   getIt.registerLazySingleton<GetTodayCheckInUseCase>(
     () => GetTodayCheckInUseCase(repository: getIt<CheckInRepository>()),
+  );
+
+  getIt.registerLazySingleton<GetCheckInUseCase>(
+    () => GetCheckInUseCase(repository: getIt<CheckInRepository>()),
   );
 
   getIt.registerLazySingleton<GetCheckInHistoryUseCase>(

@@ -66,6 +66,7 @@ class AlertsRepositoryImpl implements AlertsRepository {
       olderAdultId: dto.olderAdultId,
       type: AlertType.fromName(dto.type),
       status: AlertStatus.fromName(dto.status),
+      checkInId: dto.checkInId,
       triggeredAt: DateTime.parse(dto.triggeredAt).toLocal(),
       acknowledgedBy: dto.acknowledgedBy,
       acknowledgedAt: _parseDate(dto.acknowledgedAt),
