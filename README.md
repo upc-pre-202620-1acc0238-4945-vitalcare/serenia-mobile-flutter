@@ -172,8 +172,8 @@ Testers receive the builds through the App Distribution group named `testers`. N
 
 ### Wellbeing Monitoring
 
-- Small wins: good days this week, seven dots from Monday to Sunday (with icons, not only color), and the line "Lunes, martes y hoy amaneció muy bien".
-- Suggestion after several "No tan bien" days in a row, with "Llamar a Rosa" and "Descartar".
+- Small wins: good days this week, seven dots from Monday to Sunday (with icons, not only color), and the line "Lunes, martes y hoy amaneció muy bien". Hidden while an inactivity notice is on screen.
+- Suggestion after 3 "No tan bien" days in a row (the days come from the suggestion), with "Llamar a Rosa" (hidden when the older adult has no phone) and "Descartar", which hides it for every relative.
 
 ### Alerts and Safety
 

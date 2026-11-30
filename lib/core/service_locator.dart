@@ -47,6 +47,7 @@ import 'package:serenia_app/features/carecircle/presentation/reassign_care_shift
 import 'package:serenia_app/features/carecircle/presentation/shared_notes_view_model.dart';
 import 'package:serenia_app/features/dailycheckin/application/get_check_in_history_use_case.dart';
 import 'package:serenia_app/features/dailycheckin/application/get_today_check_in_use_case.dart';
+import 'package:serenia_app/features/dailycheckin/application/get_week_check_ins_use_case.dart';
 import 'package:serenia_app/features/dailycheckin/domain/check_in_repository.dart';
 import 'package:serenia_app/features/dailycheckin/infrastructure/check_in_repository_impl.dart';
 import 'package:serenia_app/features/dailycheckin/infrastructure/remote/check_ins_api.dart';
@@ -82,6 +83,15 @@ import 'package:serenia_app/features/socialcompanionship/infrastructure/remote/a
 import 'package:serenia_app/features/socialcompanionship/infrastructure/remote/photo_messages_api.dart';
 import 'package:serenia_app/features/socialcompanionship/presentation/messages_view_model.dart';
 import 'package:serenia_app/features/socialcompanionship/presentation/photo_review_view_model.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/application/dismiss_suggestion_use_case.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/application/get_active_suggestion_use_case.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/application/get_week_small_wins_use_case.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/domain/small_win_repository.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/domain/wellbeing_suggestion_repository.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/infrastructure/remote/small_wins_api.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/infrastructure/remote/wellbeing_suggestions_api.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/infrastructure/small_win_repository_impl.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/infrastructure/wellbeing_suggestion_repository_impl.dart';
 
 final getIt = GetIt.instance;
 
@@ -421,6 +431,10 @@ void setupDependencies() {
     () => GetCheckInHistoryUseCase(repository: getIt<CheckInRepository>()),
   );
 
+  getIt.registerLazySingleton<GetWeekCheckInsUseCase>(
+    () => GetWeekCheckInsUseCase(repository: getIt<CheckInRepository>()),
+  );
+
   getIt.registerFactoryParam<HistoryViewModel, String, void>(
     (olderAdultId, _) => HistoryViewModel(
       getCheckInHistory: getIt<GetCheckInHistoryUseCase>(),
@@ -428,10 +442,48 @@ void setupDependencies() {
     ),
   );
 
+  getIt.registerLazySingleton<SmallWinsApi>(
+    () => SmallWinsApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<SmallWinRepository>(
+    () => SmallWinRepositoryImpl(api: getIt<SmallWinsApi>()),
+  );
+
+  getIt.registerLazySingleton<GetWeekSmallWinsUseCase>(
+    () => GetWeekSmallWinsUseCase(repository: getIt<SmallWinRepository>()),
+  );
+
+  getIt.registerLazySingleton<WellbeingSuggestionsApi>(
+    () => WellbeingSuggestionsApi(storage: getIt<SessionStorage>()),
+  );
+
+  getIt.registerLazySingleton<WellbeingSuggestionRepository>(
+    () => WellbeingSuggestionRepositoryImpl(
+      api: getIt<WellbeingSuggestionsApi>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<GetActiveSuggestionUseCase>(
+    () => GetActiveSuggestionUseCase(
+      repository: getIt<WellbeingSuggestionRepository>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<DismissSuggestionUseCase>(
+    () => DismissSuggestionUseCase(
+      repository: getIt<WellbeingSuggestionRepository>(),
+    ),
+  );
+
   getIt.registerFactory<HomeViewModel>(
     () => HomeViewModel(
       getMyCircle: getIt<GetMyCircleUseCase>(),
       getTodayCheckIn: getIt<GetTodayCheckInUseCase>(),
+      getWeekCheckIns: getIt<GetWeekCheckInsUseCase>(),
+      getWeekSmallWins: getIt<GetWeekSmallWinsUseCase>(),
+      getActiveSuggestion: getIt<GetActiveSuggestionUseCase>(),
+      dismissSuggestion: getIt<DismissSuggestionUseCase>(),
       getCareShifts: getIt<GetCareShiftsUseCase>(),
       getUser: getIt<GetUserUseCase>(),
       acknowledgeAlert: getIt<AcknowledgeAlertUseCase>(),

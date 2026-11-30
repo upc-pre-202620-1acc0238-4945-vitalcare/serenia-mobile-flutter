@@ -24,6 +24,11 @@ import 'package:serenia_app/features/dailycheckin/presentation/day_mark.dart';
 import 'package:serenia_app/features/dailycheckin/presentation/history_page.dart';
 import 'package:serenia_app/features/home/presentation/home_view_model.dart';
 import 'package:serenia_app/features/main/main_page.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/domain/small_win.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/domain/wellbeing_suggestion.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/presentation/small_wins_card.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/presentation/small_wins_texts.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/presentation/suggestion_card.dart';
 
 class HomePage extends StatelessWidget {
   final HomeViewModel _viewModel;
@@ -148,6 +153,7 @@ class _HomeView extends StatelessWidget {
   ) {
     final DateTime now = DateTime.now();
     final String name = circle.olderAdultFirstName;
+    final List<Widget> banners = _banners(context, state, alertsState, now);
     return [
       ScreenHeader(
         date: CheckInDateFormat.longDate(now),
@@ -161,9 +167,12 @@ class _HomeView extends StatelessWidget {
           size: SereniaSizes.avatar,
         ),
       ),
-      ..._banners(context, state, alertsState, now),
+      ...banners,
       _checkInCard(context, state, circle, now),
+      ?_suggestionCard(context, state, alertsState),
       ?_shiftCard(context, state),
+      if (!banners.any((banner) => banner is InactivityBanner))
+        ?_smallWinsCard(state, now),
     ];
   }
 
@@ -246,6 +255,54 @@ class _HomeView extends StatelessWidget {
       question: texts.question,
       onHistory: () => _openHistory(context, circle),
     );
+  }
+
+  Widget? _suggestionCard(
+    BuildContext context,
+    HomeState state,
+    AlertsState alertsState,
+  ) {
+    final WellbeingSuggestion? suggestion = state.suggestion;
+    if (suggestion == null) return null;
+    final HomeViewModel viewModel = context.read<HomeViewModel>();
+    final AlertPeople? people = alertsState.people;
+    final String? phone = people != null && people.canCallOlderAdult
+        ? people.olderAdultPhoneNumber
+        : null;
+    return SuggestionCard.forStreak(
+      key: ValueKey(suggestion.id),
+      olderAdultFirstName: state.olderAdultFirstName,
+      consecutiveDays: suggestion.consecutiveDays,
+      onCall: phone == null ? null : () => viewModel.call(phone),
+      onDismiss: state.dismissingSuggestion
+          ? null
+          : viewModel.dismissSuggestion,
+    );
+  }
+
+  Widget? _smallWinsCard(HomeState state, DateTime now) {
+    final List<CheckIn>? week = state.week;
+    final List<SmallWin>? smallWins = state.smallWins;
+    if (week == null || smallWins == null) return null;
+    final DateTime monday = CheckInDateFormat.mondayOf(now);
+    final SmallWinsTexts texts = SmallWinsTexts.of(smallWins, now);
+    return SmallWinsCard(
+      week: [
+        for (int day = 0; day < DateTime.daysPerWeek; day++)
+          _markOn(week, DateTime(monday.year, monday.month, monday.day + day)),
+      ],
+      goodDaysCount: texts.count,
+      goodDaysText: texts.days,
+    );
+  }
+
+  DayMark? _markOn(List<CheckIn> week, DateTime day) {
+    for (final CheckIn checkIn in week) {
+      if (CheckInDateFormat.daysBetween(checkIn.date, day) == 0) {
+        return DayMark.of(checkIn);
+      }
+    }
+    return null;
   }
 
   Widget? _shiftCard(BuildContext context, HomeState state) {
