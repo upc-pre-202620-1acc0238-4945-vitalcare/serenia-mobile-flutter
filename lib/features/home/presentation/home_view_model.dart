@@ -10,9 +10,16 @@ import 'package:serenia_app/features/carecircle/application/get_my_circle_use_ca
 import 'package:serenia_app/features/carecircle/domain/care_shift.dart';
 import 'package:serenia_app/features/carecircle/domain/my_circle.dart';
 import 'package:serenia_app/features/dailycheckin/application/get_today_check_in_use_case.dart';
+import 'package:serenia_app/features/dailycheckin/application/get_week_check_ins_use_case.dart';
 import 'package:serenia_app/features/dailycheckin/domain/check_in.dart';
 import 'package:serenia_app/features/iam/application/get_user_use_case.dart';
 import 'package:serenia_app/features/iam/domain/user.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/application/dismiss_suggestion_use_case.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/application/get_active_suggestion_use_case.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/application/get_week_small_wins_use_case.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/domain/small_win.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/domain/suggestion_not_active_exception.dart';
+import 'package:serenia_app/features/wellbeingmonitoring/domain/wellbeing_suggestion.dart';
 
 class HomeState {
   final bool loading;
@@ -23,6 +30,10 @@ class HomeState {
   final String? checkInError;
   final CareShift? shift;
   final String? shiftAssigneeFirstName;
+  final List<CheckIn>? week;
+  final List<SmallWin>? smallWins;
+  final WellbeingSuggestion? suggestion;
+  final bool dismissingSuggestion;
   final String? actingAlertId;
   final String? message;
 
@@ -35,6 +46,10 @@ class HomeState {
     this.checkInError,
     this.shift,
     this.shiftAssigneeFirstName,
+    this.week,
+    this.smallWins,
+    this.suggestion,
+    this.dismissingSuggestion = false,
     this.actingAlertId,
     this.message,
   });
@@ -50,6 +65,10 @@ class HomeState {
     String? Function()? checkInError,
     CareShift? Function()? shift,
     String? Function()? shiftAssigneeFirstName,
+    List<CheckIn>? Function()? week,
+    List<SmallWin>? Function()? smallWins,
+    WellbeingSuggestion? Function()? suggestion,
+    bool? dismissingSuggestion,
     String? Function()? actingAlertId,
     String? Function()? message,
   }) {
@@ -64,6 +83,10 @@ class HomeState {
       shiftAssigneeFirstName: shiftAssigneeFirstName == null
           ? this.shiftAssigneeFirstName
           : shiftAssigneeFirstName(),
+      week: week == null ? this.week : week(),
+      smallWins: smallWins == null ? this.smallWins : smallWins(),
+      suggestion: suggestion == null ? this.suggestion : suggestion(),
+      dismissingSuggestion: dismissingSuggestion ?? this.dismissingSuggestion,
       actingAlertId: actingAlertId == null
           ? this.actingAlertId
           : actingAlertId(),
@@ -75,6 +98,10 @@ class HomeState {
 class HomeViewModel extends Cubit<HomeState> {
   final GetMyCircleUseCase _getMyCircle;
   final GetTodayCheckInUseCase _getTodayCheckIn;
+  final GetWeekCheckInsUseCase _getWeekCheckIns;
+  final GetWeekSmallWinsUseCase _getWeekSmallWins;
+  final GetActiveSuggestionUseCase _getActiveSuggestion;
+  final DismissSuggestionUseCase _dismissSuggestion;
   final GetCareShiftsUseCase _getCareShifts;
   final GetUserUseCase _getUser;
   final AcknowledgeAlertUseCase _acknowledgeAlert;
@@ -84,6 +111,10 @@ class HomeViewModel extends Cubit<HomeState> {
   new({
     required this._getMyCircle,
     required this._getTodayCheckIn,
+    required this._getWeekCheckIns,
+    required this._getWeekSmallWins,
+    required this._getActiveSuggestion,
+    required this._dismissSuggestion,
     required this._getCareShifts,
     required this._getUser,
     required this._acknowledgeAlert,
@@ -107,15 +138,27 @@ class HomeViewModel extends Cubit<HomeState> {
         emit(state.copyWith(loading: false, loadError: () => noLink));
         return;
       }
+      final DateTime now = DateTime.now();
+      final String olderAdultId = circle.olderAdult.id;
       final Future<(CareShift?, String?)> loadingShift = _loadShift(circle);
+      final Future<List<SmallWin>?> loadingSmallWins = _loadSmallWins(
+        olderAdultId,
+        now,
+      );
+      final Future<WellbeingSuggestion?> loadingSuggestion = _loadSuggestion(
+        olderAdultId,
+      );
       CheckIn? checkIn;
       String? checkInError;
       try {
-        checkIn = await _getTodayCheckIn.execute(circle.olderAdult.id);
+        checkIn = await _getTodayCheckIn.execute(olderAdultId);
       } catch (e) {
         checkInError = ErrorMessages.from(e);
       }
+      final List<CheckIn>? week = await _loadWeek(olderAdultId, now, checkIn);
       final (CareShift? shift, String? assignee) = await loadingShift;
+      final List<SmallWin>? smallWins = await loadingSmallWins;
+      final WellbeingSuggestion? suggestion = await loadingSuggestion;
       final String? token = await _storage.getToken();
       emit(
         state.copyWith(
@@ -127,6 +170,9 @@ class HomeViewModel extends Cubit<HomeState> {
           checkInError: () => checkInError,
           shift: () => shift,
           shiftAssigneeFirstName: () => assignee,
+          week: () => week,
+          smallWins: () => smallWins,
+          suggestion: () => suggestion,
         ),
       );
     } catch (e) {
@@ -160,6 +206,56 @@ class HomeViewModel extends Cubit<HomeState> {
       return (shift, assignee.fullName.trim().split(RegExp(r'\s+')).first);
     } catch (_) {
       return (null, null);
+    }
+  }
+
+  Future<List<CheckIn>?> _loadWeek(
+    String olderAdultId,
+    DateTime now,
+    CheckIn? todayCheckIn,
+  ) async {
+    try {
+      return await _getWeekCheckIns.execute(olderAdultId, now, todayCheckIn);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<SmallWin>?> _loadSmallWins(
+    String olderAdultId,
+    DateTime now,
+  ) async {
+    try {
+      return await _getWeekSmallWins.execute(olderAdultId, now);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<WellbeingSuggestion?> _loadSuggestion(String olderAdultId) async {
+    try {
+      return await _getActiveSuggestion.execute(olderAdultId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> dismissSuggestion() async {
+    final WellbeingSuggestion? suggestion = state.suggestion;
+    if (suggestion == null || state.dismissingSuggestion) return;
+    emit(state.copyWith(dismissingSuggestion: true));
+    try {
+      await _dismissSuggestion.execute(suggestion);
+      emit(state.copyWith(suggestion: () => null, dismissingSuggestion: false));
+    } on SuggestionNotActiveException {
+      emit(state.copyWith(suggestion: () => null, dismissingSuggestion: false));
+    } catch (e) {
+      emit(
+        state.copyWith(
+          dismissingSuggestion: false,
+          message: () => ErrorMessages.from(e),
+        ),
+      );
     }
   }
 
