@@ -180,8 +180,8 @@ Testers receive the builds through the App Distribution group named `testers`. N
 - Emergency ("Pidió ayuda", coral) and inactivity ("Sin responder", amber) notices at the top of "Inicio".
 - "Alertas" tab: "Pendientes" and "Anteriores", type and status chips (Pendiente, Atendiendo, Resuelta), who is handling each alert, and a "Todo en calma" empty state.
 - Pending alerts count on the "Alertas" tab of the navigation bar.
-- Alert detail with a timeline, "Llamar a Rosa" (opens the phone dialer; hidden when the older adult has no phone), and "Yo me encargo", which tells the other relatives.
-- "Ya está bien: marcar como resuelta" with a "Deshacer" snackbar (about 6 seconds).
+- Alert detail with a timeline (for inactivity: the question time and the real answer window of that check-in), "Llamar a Rosa" (opens the phone dialer; hidden when the older adult has no phone), and "Yo me encargo", which tells the other relatives.
+- "Ya está bien: marcar como resuelta" with a "Deshacer" snackbar: the alert is resolved on the server once the 6 seconds pass.
 
 ### Social Companionship
 
