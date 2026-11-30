@@ -9,12 +9,14 @@ class SmallWinsCard extends StatelessWidget {
   final List<DayMark?> _week;
   final String? _goodDaysCount;
   final String? _goodDaysText;
+  final String? _emptyText;
 
   const new({
     super.key,
     required this._week,
     this._goodDaysCount,
     this._goodDaysText,
+    this._emptyText,
   });
 
   @override
@@ -56,6 +58,15 @@ class SmallWinsCard extends StatelessWidget {
             ],
           ),
           WeekDots(_week),
+          if (_emptyText != null)
+            Text(
+              _emptyText,
+              style: const TextStyle(
+                color: SereniaColors.neutro700,
+                fontSize: 15,
+                height: 20 / 15,
+              ),
+            ),
           if (_goodDaysText != null)
             Container(
               padding: const EdgeInsets.symmetric(

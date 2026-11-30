@@ -293,6 +293,7 @@ class _HomeView extends StatelessWidget {
       ],
       goodDaysCount: texts.count,
       goodDaysText: texts.days,
+      emptyText: texts.goodDays == 0 ? SmallWinsTexts.noGoodDays : null,
     );
   }
 
