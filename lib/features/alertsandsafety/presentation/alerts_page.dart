@@ -28,9 +28,6 @@ class AlertsPage extends StatelessWidget {
 class _AlertsView extends StatelessWidget {
   const new();
 
-  static const String outdatedMessage =
-      'Esta alerta ya cambió. La actualizamos para ti.';
-
   Future<void> _openDetail(
     BuildContext context,
     CareAlert alert,
@@ -43,14 +40,14 @@ class _AlertsView extends StatelessWidget {
         builder: (context) => AlertDetailPage(alert: alert, people: people),
       ),
     );
-    await viewModel.load();
     switch (result) {
       case AlertDetailResult.resolved:
-        viewModel.showMessage(people.resolvedMessage);
+        await viewModel.resolveLater(alert.id);
       case AlertDetailResult.outdated:
-        viewModel.showMessage(outdatedMessage);
+        await viewModel.load();
+        viewModel.showMessage(AlertsViewModel.alertChanged);
       case null:
-        break;
+        await viewModel.load();
     }
   }
 
@@ -85,7 +82,12 @@ class _AlertsView extends StatelessWidget {
     return BlocConsumer<AlertsViewModel, AlertsState>(
       listener: (context, state) {
         if (state.message != null) {
-          showSereniaSnackBar(context, state.message!);
+          showSereniaSnackBar(
+            context,
+            state.message!,
+            actionLabel: state.undoable ? 'Deshacer' : null,
+            onAction: state.undoable ? viewModel.undoResolution : null,
+          );
           viewModel.clearMessage();
         }
       },
