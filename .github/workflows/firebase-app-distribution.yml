@@ -1,0 +1,65 @@
+name: Deploy Android to Firebase App Distribution
+
+# Builds the release APK and sends it to the testers of Firebase App Distribution
+# every time something is merged into main (and also on demand from the Actions tab).
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.gitignore'
+  workflow_dispatch:
+
+# A newer push cancels the build that is still running for the previous one
+concurrency:
+  group: firebase-app-distribution
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Android app registered in the Firebase project "app-serenia" (it is not a secret)
+  FIREBASE_APP_ID: 1:401790341056:android:b6e0ac86e68a5a70d14225
+  # Tester group created in Firebase App Distribution. Add people there, not here.
+  FIREBASE_GROUPS: equipo
+
+jobs:
+  build-and-distribute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.8'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        # The run number is the version code, so every upload is newer than the previous one
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: Upload to Firebase App Distribution
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ env.FIREBASE_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          groups: ${{ env.FIREBASE_GROUPS }}
+          file: build/app/outputs/flutter-apk/app-release.apk
+          releaseNotes: |
+            Build #${{ github.run_number }} (${{ github.sha }})
+            ${{ github.event.head_commit.message }}
